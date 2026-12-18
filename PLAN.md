@@ -9,4 +9,4 @@ Project: **Boiska do koszykówki w Polsce — Geoportal**
 - [x] **Step 5**: React filter sidebar & live viewport counter (`[x] Done`)
 - [x] **Step 6**: UX polish (geolocation, legend, loading state, responsive layout) (`[x] Done`)
 - [x] **Step 6.5**: UI cleanup & bilingual language switcher (`PL / EN`) (`[x] Done`)
-- [ ] **Step 7**: Production build verification & deployment setup (Vercel + GitHub Pages compatibility)
+- [x] **Step 7**: Production build verification & deployment setup (Vercel + GitHub Pages compatibility) (`[x] Done`)
