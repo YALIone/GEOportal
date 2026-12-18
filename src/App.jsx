@@ -1,10 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import FilterSidebar from './components/FilterSidebar.jsx';
 import MapView from './components/MapView.jsx';
+import {
+  countCourtsBySurface,
+  createDefaultFilters,
+  filterCourts,
+} from './utils/filterCourts.js';
 import './styles/App.css';
 
 function App() {
   const [courts, setCourts] = useState([]);
   const [loadError, setLoadError] = useState(null);
+  const [filters, setFilters] = useState(createDefaultFilters);
+  const [viewportCount, setViewportCount] = useState(0);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -43,6 +52,21 @@ function App() {
     };
   }, []);
 
+  const surfaceCounts = useMemo(() => countCourtsBySurface(courts), [courts]);
+
+  const filteredCourts = useMemo(
+    () => filterCourts(courts, filters),
+    [courts, filters],
+  );
+
+  const handleResetFilters = () => {
+    setFilters(createDefaultFilters());
+  };
+
+  const handleToggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => !prev);
+  };
+
   return (
     <div className="app-container">
       <header className="app-header">
@@ -55,12 +79,30 @@ function App() {
       </header>
 
       <main className="app-main">
-        <MapView courts={courts} />
-        {loadError && (
-          <div className="map-error-banner" role="alert">
-            {loadError}
-          </div>
-        )}
+        <FilterSidebar
+          filters={filters}
+          onFiltersChange={setFilters}
+          onResetFilters={handleResetFilters}
+          totalCount={courts.length}
+          filteredCount={filteredCourts.length}
+          viewportCount={viewportCount}
+          surfaceCounts={surfaceCounts}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={handleToggleSidebar}
+        />
+
+        <div className="map-stage">
+          <MapView
+            courts={filteredCourts}
+            onViewportCountChange={setViewportCount}
+            isSidebarCollapsed={isSidebarCollapsed}
+          />
+          {loadError && (
+            <div className="map-error-banner" role="alert">
+              {loadError}
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );
