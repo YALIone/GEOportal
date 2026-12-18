@@ -1,29 +1,24 @@
 import L from 'leaflet';
+import { formatNumber, getTranslations } from './i18n.js';
 
 export const SURFACE_CONFIG = {
   tartan: {
     color: '#ea580c',
-    label: 'Tartan / poliuretan',
   },
   asphalt: {
     color: '#334155',
-    label: 'Asfalt',
   },
   concrete: {
     color: '#0d9488',
-    label: 'Beton / kostka',
   },
   wood: {
     color: '#b45309',
-    label: 'Drewno / parkiet',
   },
   other: {
     color: '#7c3aed',
-    label: 'Inna',
   },
   unknown: {
     color: '#3b82f6',
-    label: 'Brak danych',
   },
 };
 
@@ -34,18 +29,6 @@ export const PRIMARY_SURFACES = [
   'other',
   'unknown',
 ];
-
-export const LIT_LABELS = {
-  yes: 'Tak',
-  no: 'Nie',
-  unknown: 'Brak danych',
-};
-
-export const ACCESS_LABELS = {
-  public: 'Ogólnodostępne',
-  restricted: 'Ograniczony dostęp',
-  unknown: 'Brak danych',
-};
 
 const HTML_ESCAPE_MAP = {
   '&': '&amp;',
@@ -66,16 +49,19 @@ export function getSurfaceKey(surface) {
     : 'unknown';
 }
 
-export function formatSurface(surface) {
-  return SURFACE_CONFIG[getSurfaceKey(surface)].label;
+export function formatSurface(surface, lang = 'pl') {
+  const t = getTranslations(lang);
+  return t.surfaces[getSurfaceKey(surface)] ?? t.surfaces.unknown;
 }
 
-export function formatLit(lit) {
-  return LIT_LABELS[lit] ?? LIT_LABELS.unknown;
+export function formatLit(lit, lang = 'pl') {
+  const t = getTranslations(lang);
+  return t.lit[lit] ?? t.lit.unknown;
 }
 
-export function formatAccess(access) {
-  return ACCESS_LABELS[access] ?? ACCESS_LABELS.unknown;
+export function formatAccess(access, lang = 'pl') {
+  const t = getTranslations(lang);
+  return t.access[access] ?? t.access.unknown;
 }
 
 const markerIconCache = new Map();
@@ -104,7 +90,7 @@ export function createCourtMarkerIcon(properties = {}) {
   return icon;
 }
 
-export function createClusterIcon(cluster) {
+export function createClusterIcon(cluster, lang = 'pl') {
   const count = cluster.getChildCount();
   let tierClass = 'court-cluster--small';
   let size = 36;
@@ -117,7 +103,7 @@ export function createClusterIcon(cluster) {
     size = 41;
   }
 
-  const label = count.toLocaleString('pl-PL');
+  const label = formatNumber(count, lang);
 
   return L.divIcon({
     html: `<div class="court-cluster-inner"><span>${escapeHtml(label)}</span></div>`,
@@ -126,26 +112,32 @@ export function createClusterIcon(cluster) {
   });
 }
 
-export function buildCourtTooltipText(properties = {}) {
+export function buildCourtTooltipText(properties = {}, lang = 'pl') {
+  const t = getTranslations(lang);
   const title = properties.name ? properties.name.trim() : '';
-  const safeTitle = escapeHtml(title || 'Boisko do koszykówki');
-  const safeSurface = escapeHtml(formatSurface(properties.surface));
+  const safeTitle = escapeHtml(title || t.popup.fallbackTitle);
+  const safeSurface = escapeHtml(formatSurface(properties.surface, lang));
   return `${safeTitle} — ${safeSurface}`;
 }
 
-export function buildCourtPopupHtml(properties = {}, lat, lng) {
-  const rawName = typeof properties.name === 'string' ? properties.name.trim() : '';
-  const rawCity = typeof properties.city === 'string' ? properties.city.trim() : '';
+export function buildCourtPopupHtml(properties = {}, lat, lng, lang = 'pl') {
+  const t = getTranslations(lang);
+  const rawName =
+    typeof properties.name === 'string' ? properties.name.trim() : '';
+  const rawCity =
+    typeof properties.city === 'string' ? properties.city.trim() : '';
 
-  const safeTitle = escapeHtml(rawName || 'Boisko do koszykówki');
+  const safeTitle = escapeHtml(rawName || t.popup.fallbackTitle);
   const safeCity = rawCity ? escapeHtml(rawCity) : '';
 
   const surfaceKey = getSurfaceKey(properties.surface);
-  const surfaceMeta = SURFACE_CONFIG[surfaceKey];
-  const safeSurfaceLabel = escapeHtml(surfaceMeta.label);
-  const safeLitLabel = escapeHtml(formatLit(properties.lit));
-  const safeAccessLabel = escapeHtml(formatAccess(properties.access));
-  const safeTypeLabel = properties.multiSport ? 'Wielofunkcyjne' : 'Koszykówka';
+  const surfaceColor = SURFACE_CONFIG[surfaceKey].color;
+  const safeSurfaceLabel = escapeHtml(formatSurface(properties.surface, lang));
+  const safeLitLabel = escapeHtml(formatLit(properties.lit, lang));
+  const safeAccessLabel = escapeHtml(formatAccess(properties.access, lang));
+  const safeTypeLabel = escapeHtml(
+    properties.multiSport ? t.popup.typeMultiSport : t.popup.typeDedicated,
+  );
 
   const hasHoops =
     properties.hoops !== null &&
@@ -170,28 +162,28 @@ export function buildCourtPopupHtml(properties = {}, lat, lng) {
       </div>
       <dl class="court-popup-attrs">
         <div class="court-popup-row">
-          <dt>Nawierzchnia</dt>
+          <dt>${escapeHtml(t.popup.surface)}</dt>
           <dd>
-            <span class="court-popup-swatch" style="background-color: ${surfaceMeta.color};"></span>
+            <span class="court-popup-swatch" style="background-color: ${surfaceColor};"></span>
             ${safeSurfaceLabel}
           </dd>
         </div>
         <div class="court-popup-row">
-          <dt>Oświetlenie</dt>
+          <dt>${escapeHtml(t.popup.lighting)}</dt>
           <dd>${safeLitLabel}</dd>
         </div>
         <div class="court-popup-row">
-          <dt>Dostępność</dt>
+          <dt>${escapeHtml(t.popup.access)}</dt>
           <dd>${safeAccessLabel}</dd>
         </div>
         <div class="court-popup-row">
-          <dt>Typ</dt>
+          <dt>${escapeHtml(t.popup.type)}</dt>
           <dd>${safeTypeLabel}</dd>
         </div>
         ${
           hasHoops
             ? `<div class="court-popup-row">
-          <dt>Liczba koszy</dt>
+          <dt>${escapeHtml(t.popup.hoops)}</dt>
           <dd>${escapeHtml(properties.hoops)}</dd>
         </div>`
             : ''
@@ -203,13 +195,13 @@ export function buildCourtPopupHtml(properties = {}, lat, lng) {
           href="${escapeHtml(googleMapsUrl)}"
           target="_blank"
           rel="noopener noreferrer"
-        >Nawiguj w Google Maps</a>
+        >${escapeHtml(t.popup.googleMaps)}</a>
         <a
           class="court-popup-btn court-popup-btn--secondary"
           href="${escapeHtml(osmUrl)}"
           target="_blank"
           rel="noopener noreferrer"
-        >Zobacz w OSM</a>
+        >${escapeHtml(t.popup.viewOsm)}</a>
       </div>
     </div>
   `;

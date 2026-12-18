@@ -7,12 +7,18 @@ import {
   createDefaultFilters,
   filterCourts,
 } from './utils/filterCourts.js';
+import {
+  getInitialLang,
+  getTranslations,
+  persistLang,
+} from './utils/i18n.js';
 import './styles/App.css';
 
 function App() {
+  const [lang, setLang] = useState(getInitialLang);
   const [courts, setCourts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
+  const [hasLoadError, setHasLoadError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [filters, setFilters] = useState(createDefaultFilters);
   const [viewportCount, setViewportCount] = useState(0);
@@ -20,12 +26,21 @@ function App() {
     typeof window !== 'undefined' ? window.innerWidth <= 768 : false,
   );
 
+  const t = getTranslations(lang);
+
+  useEffect(() => {
+    const activeTranslations = getTranslations(lang);
+    document.title = activeTranslations.documentTitle;
+    document.documentElement.lang = lang;
+    persistLang(lang);
+  }, [lang]);
+
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadCourts() {
       setIsLoading(true);
-      setLoadError(null);
+      setHasLoadError(false);
 
       try {
         const response = await fetch(
@@ -39,7 +54,7 @@ function App() {
 
         const data = await response.json();
         if (!Array.isArray(data?.features)) {
-          throw new Error('Nieprawidłowa struktura pliku GeoJSON');
+          throw new Error('Invalid GeoJSON structure');
         }
 
         if (controller.signal.aborted) {
@@ -47,14 +62,14 @@ function App() {
         }
 
         setCourts(data.features);
-        setLoadError(null);
+        setHasLoadError(false);
         setIsLoading(false);
       } catch (err) {
         if (err.name === 'AbortError' || controller.signal.aborted) {
           return;
         }
         console.error('Failed to load courts.geojson:', err);
-        setLoadError('Nie udało się wczytać danych boisk z pliku GeoJSON.');
+        setHasLoadError(true);
         setIsLoading(false);
       }
     }
@@ -86,21 +101,47 @@ function App() {
   }, []);
 
   const isEmptyFilterResult =
-    !isLoading && !loadError && courts.length > 0 && filteredCourts.length === 0;
+    !isLoading &&
+    !hasLoadError &&
+    courts.length > 0 &&
+    filteredCourts.length === 0;
 
   return (
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
-          <h1 className="app-title">Boiska do koszykówki w Polsce</h1>
-          <p className="app-subtitle">
-            Geoportal tematyczny • OpenStreetMap + GUGiK
-          </p>
+          <h1 className="app-title">{t.header.title}</h1>
+        </div>
+
+        <div
+          className="lang-switcher"
+          role="group"
+          aria-label={t.header.langSwitcherAria}
+        >
+          <button
+            type="button"
+            className={`lang-btn${lang === 'pl' ? ' lang-btn--active' : ''}`}
+            onClick={() => setLang('pl')}
+            aria-pressed={lang === 'pl'}
+            aria-label={t.header.langPlAria}
+          >
+            PL
+          </button>
+          <button
+            type="button"
+            className={`lang-btn${lang === 'en' ? ' lang-btn--active' : ''}`}
+            onClick={() => setLang('en')}
+            aria-pressed={lang === 'en'}
+            aria-label={t.header.langEnAria}
+          >
+            EN
+          </button>
         </div>
       </header>
 
       <main className="app-main">
         <FilterSidebar
+          lang={lang}
           filters={filters}
           onFiltersChange={setFilters}
           onResetFilters={handleResetFilters}
@@ -114,14 +155,15 @@ function App() {
 
         <div className="map-stage">
           <MapView
+            lang={lang}
             courts={filteredCourts}
             onViewportCountChange={setViewportCount}
             isSidebarCollapsed={isSidebarCollapsed}
           />
 
-          <MapLegend />
+          <MapLegend lang={lang} />
 
-          {(isLoading || loadError || isEmptyFilterResult) && (
+          {(isLoading || hasLoadError || isEmptyFilterResult) && (
             <div className="map-status-overlay">
               {isLoading && (
                 <div
@@ -130,22 +172,22 @@ function App() {
                   aria-live="polite"
                 >
                   <span className="status-spinner" aria-hidden="true" />
-                  <span>Ładowanie boisk...</span>
+                  <span>{t.status.loading}</span>
                 </div>
               )}
 
-              {!isLoading && loadError && (
+              {!isLoading && hasLoadError && (
                 <div
                   className="map-status-pill map-status-pill--error"
                   role="alert"
                 >
-                  <span>{loadError}</span>
+                  <span>{t.status.loadError}</span>
                   <button
                     type="button"
                     className="status-action-btn status-action-btn--error"
                     onClick={handleRetryLoad}
                   >
-                    Spróbuj ponownie
+                    {t.status.retry}
                   </button>
                 </div>
               )}
@@ -156,13 +198,13 @@ function App() {
                   role="status"
                   aria-live="polite"
                 >
-                  <span>Brak boisk spełniających wybrane kryteria</span>
+                  <span>{t.status.emptyFilters}</span>
                   <button
                     type="button"
                     className="status-action-btn status-action-btn--primary"
                     onClick={handleResetFilters}
                   >
-                    Resetuj filtry
+                    {t.status.resetFilters}
                   </button>
                 </div>
               )}

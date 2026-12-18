@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { getTranslations } from './i18n.js';
 
 export const POLAND_MAP_CONFIG = {
   center: [52.069, 19.48],
@@ -16,8 +17,7 @@ export const GUGIK_ORTO_WMS_URL =
   'https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution';
 
 /**
- * Creates fresh Leaflet raster base layers and returns both the default layer
- * and the Polish-labeled dictionary for L.control.layers.
+ * Creates fresh Leaflet raster base layer instances (OSM TMS + GUGiK WMS).
  */
 export function createBaseLayers() {
   const osmLayer = L.tileLayer(
@@ -26,16 +26,6 @@ export function createBaseLayers() {
       maxZoom: 19,
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
-    },
-  );
-
-  const cartoLightLayer = L.tileLayer(
-    'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    {
-      subdomains: 'abcd',
-      maxZoom: 20,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>',
     },
   );
 
@@ -49,14 +39,33 @@ export function createBaseLayers() {
       '&copy; <a href="https://www.geoportal.gov.pl/" target="_blank" rel="noopener noreferrer">GUGiK — Geoportal.gov.pl</a>',
   });
 
+  return {
+    osmLayer,
+    gugikOrtoLayer,
+    defaultLayer: osmLayer,
+  };
+}
+
+/**
+ * Builds localized layer dictionaries for L.control.layers while reusing
+ * the existing layer instances attached to the map.
+ */
+export function buildLayerControlLabels(
+  { osmLayer, gugikOrtoLayer, clusterGroup },
+  lang = 'pl',
+) {
+  const { layers } = getTranslations(lang);
+
   const baseLayers = {
-    OpenStreetMap: osmLayer,
-    'Mapa jasna (CartoDB)': cartoLightLayer,
-    'Ortofotomapa (GUGiK WMS)': gugikOrtoLayer,
+    [layers.osm]: osmLayer,
+    [layers.gugikOrto]: gugikOrtoLayer,
   };
 
-  return {
-    defaultLayer: osmLayer,
-    baseLayers,
-  };
+  const overlays = clusterGroup
+    ? {
+        [layers.courtsOverlay]: clusterGroup,
+      }
+    : {};
+
+  return { baseLayers, overlays };
 }

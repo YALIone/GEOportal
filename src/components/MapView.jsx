@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet.markercluster';
-import { createBaseLayers, POLAND_MAP_CONFIG } from '../utils/mapLayers.js';
+import {
+  buildLayerControlLabels,
+  createBaseLayers,
+  POLAND_MAP_CONFIG,
+} from '../utils/mapLayers.js';
 import {
   buildCourtPopupHtml,
   buildCourtTooltipText,
   createClusterIcon,
   createCourtMarkerIcon,
 } from '../utils/courtStyles.js';
+import { getTranslations } from '../utils/i18n.js';
 import '../styles/map.css';
 
 const POLAND_BOUNDS_LIMITS = {
@@ -27,36 +32,46 @@ function isInsidePolandBounds(lat, lng) {
 }
 
 function MapView({
+  lang = 'pl',
   courts = [],
   onViewportCountChange,
   isSidebarCollapsed = false,
 }) {
+  const t = getTranslations(lang);
+
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const clusterGroupRef = useRef(null);
   const userLocationGroupRef = useRef(null);
+  const userMarkerRef = useRef(null);
+  const baseLayersRef = useRef(null);
+  const layerControlRef = useRef(null);
+  const zoomControlRef = useRef(null);
+  const courtMarkersRef = useRef([]);
   const courtsRef = useRef(courts);
   const onViewportCountChangeRef = useRef(onViewportCountChange);
+  const langRef = useRef(lang);
   const isMountedRef = useRef(true);
   const geoNoticeTimerRef = useRef(null);
 
   const [isLocating, setIsLocating] = useState(false);
-  const [geoNotice, setGeoNotice] = useState(null);
+  const [geoNoticeKey, setGeoNoticeKey] = useState(null);
 
   courtsRef.current = courts;
   onViewportCountChangeRef.current = onViewportCountChange;
+  langRef.current = lang;
 
-  const showGeoNotice = useCallback((message) => {
+  const showGeoNotice = useCallback((noticeKey) => {
     if (geoNoticeTimerRef.current) {
       clearTimeout(geoNoticeTimerRef.current);
       geoNoticeTimerRef.current = null;
     }
 
-    setGeoNotice(message);
-    if (message) {
+    setGeoNoticeKey(noticeKey);
+    if (noticeKey) {
       geoNoticeTimerRef.current = setTimeout(() => {
         if (isMountedRef.current) {
-          setGeoNotice(null);
+          setGeoNoticeKey(null);
         }
         geoNoticeTimerRef.current = null;
       }, 7000);
@@ -106,7 +121,9 @@ function MapView({
       return undefined;
     }
 
-    const { defaultLayer, baseLayers } = createBaseLayers();
+    const activeLang = langRef.current;
+    const initialT = getTranslations(activeLang);
+    const { osmLayer, gugikOrtoLayer, defaultLayer } = createBaseLayers();
 
     const map = L.map(containerRef.current, {
       center: POLAND_MAP_CONFIG.center,
@@ -125,28 +142,30 @@ function MapView({
       showCoverageOnHover: false,
       maxClusterRadius: 55,
       spiderfyOnMaxZoom: true,
-      iconCreateFunction: createClusterIcon,
+      iconCreateFunction: (cluster) =>
+        createClusterIcon(cluster, langRef.current),
     });
     clusterGroup.addTo(map);
 
     const userLocationGroup = L.layerGroup().addTo(map);
 
-    const overlays = {
-      'Boiska do koszykówki': clusterGroup,
-    };
-
     const isMobileViewport =
       typeof window !== 'undefined' && window.innerWidth <= 768;
 
-    L.control
+    const zoomControl = L.control
       .zoom({
         position: 'topleft',
-        zoomInTitle: 'Przybliż mapę',
-        zoomOutTitle: 'Oddal mapę',
+        zoomInTitle: initialT.map.zoomIn,
+        zoomOutTitle: initialT.map.zoomOut,
       })
       .addTo(map);
 
-    L.control
+    const { baseLayers, overlays } = buildLayerControlLabels(
+      { osmLayer, gugikOrtoLayer, clusterGroup },
+      activeLang,
+    );
+
+    const layerControl = L.control
       .layers(baseLayers, overlays, {
         position: 'topright',
         collapsed: isMobileViewport,
@@ -160,6 +179,9 @@ function MapView({
     mapRef.current = map;
     clusterGroupRef.current = clusterGroup;
     userLocationGroupRef.current = userLocationGroup;
+    baseLayersRef.current = { osmLayer, gugikOrtoLayer };
+    layerControlRef.current = layerControl;
+    zoomControlRef.current = zoomControl;
 
     map.on('moveend', recomputeViewportCount);
     map.on('zoomend', recomputeViewportCount);
@@ -176,8 +198,13 @@ function MapView({
       userLocationGroup.clearLayers();
       clusterGroup.clearLayers();
       map.remove();
+      courtMarkersRef.current = [];
+      userMarkerRef.current = null;
       userLocationGroupRef.current = null;
       clusterGroupRef.current = null;
+      baseLayersRef.current = null;
+      layerControlRef.current = null;
+      zoomControlRef.current = null;
       mapRef.current = null;
     };
   }, [recomputeViewportCount]);
@@ -189,6 +216,7 @@ function MapView({
     }
 
     clusterGroup.clearLayers();
+    const markers = [];
 
     if (Array.isArray(courts) && courts.length > 0) {
       const geoJsonLayer = L.geoJSON(
@@ -202,23 +230,36 @@ function MapView({
               icon: createCourtMarkerIcon(feature.properties),
             }),
           onEachFeature: (feature, layer) => {
-            layer.bindTooltip(buildCourtTooltipText(feature.properties), {
-              direction: 'top',
-              offset: [0, -6],
-              opacity: 0.96,
-              className: 'court-tooltip',
-            });
+            layer.bindTooltip(
+              buildCourtTooltipText(feature.properties, langRef.current),
+              {
+                direction: 'top',
+                offset: [0, -6],
+                opacity: 0.96,
+                className: 'court-tooltip',
+              },
+            );
 
             layer.bindPopup(
               () => {
                 const { lat, lng } = layer.getLatLng();
-                return buildCourtPopupHtml(feature.properties, lat, lng);
+                return buildCourtPopupHtml(
+                  feature.properties,
+                  lat,
+                  lng,
+                  langRef.current,
+                );
               },
               {
                 maxWidth: 290,
                 className: 'court-popup',
               },
             );
+
+            markers.push({
+              marker: layer,
+              properties: feature.properties,
+            });
           },
         },
       );
@@ -226,8 +267,70 @@ function MapView({
       clusterGroup.addLayer(geoJsonLayer);
     }
 
+    courtMarkersRef.current = markers;
     recomputeViewportCount();
   }, [courts, recomputeViewportCount]);
+
+  // Dynamically sync all Leaflet-managed labels on language switch without recreating the map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+
+    const nextT = getTranslations(lang);
+
+    const zoomControl = zoomControlRef.current;
+    if (zoomControl?._zoomInButton) {
+      zoomControl._zoomInButton.title = nextT.map.zoomIn;
+      zoomControl._zoomInButton.setAttribute('aria-label', nextT.map.zoomIn);
+    }
+    if (zoomControl?._zoomOutButton) {
+      zoomControl._zoomOutButton.title = nextT.map.zoomOut;
+      zoomControl._zoomOutButton.setAttribute('aria-label', nextT.map.zoomOut);
+    }
+
+    if (
+      layerControlRef.current &&
+      baseLayersRef.current &&
+      clusterGroupRef.current
+    ) {
+      layerControlRef.current.remove();
+
+      const { baseLayers, overlays } = buildLayerControlLabels(
+        {
+          ...baseLayersRef.current,
+          clusterGroup: clusterGroupRef.current,
+        },
+        lang,
+      );
+
+      const isMobileViewport =
+        typeof window !== 'undefined' && window.innerWidth <= 768;
+
+      layerControlRef.current = L.control
+        .layers(baseLayers, overlays, {
+          position: 'topright',
+          collapsed: isMobileViewport,
+        })
+        .addTo(map);
+    }
+
+    for (const { marker, properties } of courtMarkersRef.current) {
+      marker.setTooltipContent(buildCourtTooltipText(properties, lang));
+      if (marker.isPopupOpen()) {
+        marker.getPopup()?.update();
+      }
+    }
+
+    if (userMarkerRef.current) {
+      userMarkerRef.current.setTooltipContent(nextT.map.userLocationTooltip);
+    }
+
+    if (clusterGroupRef.current) {
+      clusterGroupRef.current.refreshClusters();
+    }
+  }, [lang]);
 
   useEffect(() => {
     const frameId = requestAnimationFrame(() => {
@@ -244,7 +347,7 @@ function MapView({
 
   const handleLocateUser = () => {
     if (!('geolocation' in navigator)) {
-      showGeoNotice('Twoja przeglądarka nie obsługuje geolokalizacji.');
+      showGeoNotice('unsupported');
       return;
     }
 
@@ -262,7 +365,7 @@ function MapView({
 
         const { latitude: lat, longitude: lng, accuracy } = position.coords;
         if (!isInsidePolandBounds(lat, lng)) {
-          showGeoNotice('Twoja lokalizacja znajduje się poza obszarem Polski.');
+          showGeoNotice('outsidePoland');
           return;
         }
 
@@ -271,6 +374,7 @@ function MapView({
         if (!map || !locationGroup) return;
 
         locationGroup.clearLayers();
+        userMarkerRef.current = null;
 
         const radiusMeters = Number.isFinite(accuracy)
           ? Math.max(Math.min(accuracy, 2000), 15)
@@ -286,6 +390,7 @@ function MapView({
           interactive: false,
         }).addTo(locationGroup);
 
+        const currentT = getTranslations(langRef.current);
         const userMarker = L.marker([lat, lng], {
           icon: L.divIcon({
             className: 'user-location-wrapper',
@@ -296,13 +401,14 @@ function MapView({
           zIndexOffset: 900,
         });
 
-        userMarker.bindTooltip('Twoja lokalizacja', {
+        userMarker.bindTooltip(currentT.map.userLocationTooltip, {
           direction: 'top',
           offset: [0, -10],
           className: 'court-tooltip',
         });
 
         userMarker.addTo(locationGroup);
+        userMarkerRef.current = userMarker;
 
         map.flyTo([lat, lng], 14, { duration: 1.15 });
       },
@@ -311,15 +417,11 @@ function MapView({
         setIsLocating(false);
 
         if (error?.code === 1) {
-          showGeoNotice(
-            'Brak dostępu do lokalizacji. Zezwól na dostęp w ustawieniach przeglądarki.',
-          );
+          showGeoNotice('denied');
         } else if (error?.code === 3) {
-          showGeoNotice(
-            'Nie udało się ustalić lokalizacji — przekroczono czas oczekiwania.',
-          );
+          showGeoNotice('timeout');
         } else {
-          showGeoNotice('Nie udało się ustalić lokalizacji urządzenia.');
+          showGeoNotice('unavailable');
         }
       },
       {
@@ -339,18 +441,20 @@ function MapView({
     });
   };
 
+  const geoNoticeMessage = geoNoticeKey ? t.geo[geoNoticeKey] : null;
+
   return (
     <div className="map-view-root">
       <div
         ref={containerRef}
         className="map-container"
-        aria-label="Interaktywna mapa boisk do koszykówki w Polsce"
+        aria-label={t.map.mapAria}
       />
 
       <div
         className="map-floating-actions"
         role="group"
-        aria-label="Narzędzia nawigacji mapy"
+        aria-label={t.map.navToolsAria}
       >
         <button
           type="button"
@@ -358,8 +462,8 @@ function MapView({
           onClick={handleLocateUser}
           disabled={isLocating}
           aria-busy={isLocating}
-          aria-label="Moja lokalizacja"
-          title="Moja lokalizacja"
+          aria-label={t.map.myLocation}
+          title={t.map.myLocation}
         >
           {isLocating ? (
             <span className="map-action-spinner" aria-hidden="true" />
@@ -382,7 +486,7 @@ function MapView({
             </svg>
           )}
           <span className="map-action-label">
-            {isLocating ? 'Lokalizowanie...' : 'Moja lokalizacja'}
+            {isLocating ? t.map.locating : t.map.myLocation}
           </span>
         </button>
 
@@ -390,8 +494,8 @@ function MapView({
           type="button"
           className="map-action-btn"
           onClick={handleResetPolandView}
-          aria-label="Cała Polska — resetuj widok"
-          title="Cała Polska — resetuj widok"
+          aria-label={t.map.allPolandAria}
+          title={t.map.allPolandAria}
         >
           <svg
             className="map-action-icon"
@@ -409,19 +513,19 @@ function MapView({
             <path d="M12 3a14 14 0 0 0 0 18" />
             <path d="M12 3a14 14 0 0 1 0 18" />
           </svg>
-          <span className="map-action-label">Cała Polska</span>
+          <span className="map-action-label">{t.map.allPoland}</span>
         </button>
       </div>
 
-      {geoNotice && (
+      {geoNoticeMessage && (
         <div className="map-geo-toast" role="alert" aria-live="polite">
-          <span>{geoNotice}</span>
+          <span>{geoNoticeMessage}</span>
           <button
             type="button"
             className="map-geo-toast-close"
             onClick={dismissGeoNotice}
-            aria-label="Zamknij komunikat"
-            title="Zamknij"
+            aria-label={t.map.dismissNoticeAria}
+            title={t.map.dismissNoticeTitle}
           >
             ×
           </button>

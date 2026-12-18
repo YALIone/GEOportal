@@ -271,43 +271,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.segmented-control {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px;
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-}
-
-.segmented-btn {
-  border: none;
-  background: transparent;
-  color: #475569;
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.42rem 0.25rem;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background-color 0.14s ease, color 0.14s ease,
-    box-shadow 0.14s ease;
-}
-
-.segmented-btn:hover {
-  color: #0f172a;
-}
-
-.segmented-btn--active {
-  background-color: #ffffff;
-  color: #ea580c;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
-}
-
 .sidebar-footer {
   padding: 0.75rem 1rem;
   border-top: 1px solid #e2e8f0;

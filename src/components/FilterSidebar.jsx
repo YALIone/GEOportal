@@ -1,15 +1,11 @@
 import { useEffect } from 'react';
 import { PRIMARY_SURFACES, SURFACE_CONFIG } from '../utils/courtStyles.js';
 import { hasActiveFilters } from '../utils/filterCourts.js';
+import { formatNumber, getTranslations } from '../utils/i18n.js';
 import '../styles/sidebar.css';
 
-const COURT_TYPE_OPTIONS = [
-  { value: 'all', label: 'Wszystkie' },
-  { value: 'dedicated', label: 'Koszykówka' },
-  { value: 'multisport', label: 'Wielofunkcyjne' },
-];
-
 function FilterSidebar({
+  lang = 'pl',
   filters,
   onFiltersChange,
   onResetFilters,
@@ -20,6 +16,7 @@ function FilterSidebar({
   isCollapsed,
   onToggleCollapse,
 }) {
+  const t = getTranslations(lang);
   const isFiltered = hasActiveFilters(filters);
 
   useEffect(() => {
@@ -72,13 +69,6 @@ function FilterSidebar({
     });
   };
 
-  const handleCourtTypeChange = (nextType) => {
-    onFiltersChange({
-      ...filters,
-      courtType: nextType,
-    });
-  };
-
   return (
     <>
       {isCollapsed && (
@@ -87,12 +77,15 @@ function FilterSidebar({
           className="sidebar-expand-btn"
           onClick={onToggleCollapse}
           aria-expanded="false"
-          aria-label="Pokaż panel filtrów"
+          aria-label={t.sidebar.expandAria}
         >
-          <span>Filtry</span>
+          <span>{t.sidebar.expandBtn}</span>
           {isFiltered && (
-            <span className="sidebar-expand-badge" aria-label="Aktywne filtry">
-              {filteredCount.toLocaleString('pl-PL')}
+            <span
+              className="sidebar-expand-badge"
+              aria-label={t.sidebar.activeFiltersAria}
+            >
+              {formatNumber(filteredCount, lang)}
             </span>
           )}
         </button>
@@ -106,38 +99,38 @@ function FilterSidebar({
 
       <aside
         className={`filter-sidebar${isCollapsed ? ' filter-sidebar--collapsed' : ''}`}
-        aria-label="Panel filtrów i statystyk"
+        aria-label={t.sidebar.panelAria}
         aria-hidden={isCollapsed}
       >
         <div className="sidebar-header">
-          <h2 className="sidebar-title">Filtry i statystyki</h2>
+          <h2 className="sidebar-title">{t.sidebar.heading}</h2>
           <button
             type="button"
             className="sidebar-collapse-btn"
             onClick={onToggleCollapse}
             aria-expanded={!isCollapsed}
-            aria-label="Ukryj panel filtrów"
-            title="Ukryj panel filtrów"
+            aria-label={t.sidebar.collapseAria}
+            title={t.sidebar.collapseAria}
           >
-            « Zwiń
+            {t.sidebar.collapseBtn}
           </button>
         </div>
 
         <div className="sidebar-body">
-          <section className="stats-card" aria-label="Statystyki boisk">
+          <section className="stats-card" aria-label={t.sidebar.statsAria}>
             <div className="stats-item stats-item--highlight">
-              <span className="stats-label">W widocznym obszarze</span>
+              <span className="stats-label">{t.sidebar.inViewport}</span>
               <strong className="stats-value">
-                {viewportCount.toLocaleString('pl-PL')}
+                {formatNumber(viewportCount, lang)}
               </strong>
             </div>
             <div className="stats-divider" />
             <div className="stats-item">
-              <span className="stats-label">Pasujące boiska</span>
+              <span className="stats-label">{t.sidebar.matchingCourts}</span>
               <strong className="stats-value stats-value--secondary">
-                {filteredCount.toLocaleString('pl-PL')}{' '}
+                {formatNumber(filteredCount, lang)}{' '}
                 <span className="stats-total">
-                  / {totalCount.toLocaleString('pl-PL')}
+                  / {formatNumber(totalCount, lang)}
                 </span>
               </strong>
             </div>
@@ -148,14 +141,14 @@ function FilterSidebar({
               className="filter-section-label"
               htmlFor="court-search-input"
             >
-              Wyszukiwarka
+              {t.sidebar.searchLabel}
             </label>
             <div className="search-input-wrapper">
               <input
                 id="court-search-input"
                 type="text"
                 className="search-input"
-                placeholder="Szukaj po nazwie lub mieście..."
+                placeholder={t.sidebar.searchPlaceholder}
                 value={filters.query}
                 onChange={handleQueryChange}
                 autoComplete="off"
@@ -165,8 +158,8 @@ function FilterSidebar({
                   type="button"
                   className="search-clear-btn"
                   onClick={handleClearQuery}
-                  aria-label="Wyczyść wyszukiwanie"
-                  title="Wyczyść"
+                  aria-label={t.sidebar.clearSearchAria}
+                  title={t.sidebar.clearSearchTitle}
                 >
                   ×
                 </button>
@@ -175,7 +168,9 @@ function FilterSidebar({
           </section>
 
           <section className="filter-section">
-            <span className="filter-section-label">Nawierzchnia</span>
+            <span className="filter-section-label">
+              {t.sidebar.surfaceHeading}
+            </span>
             <div className="surface-list">
               {PRIMARY_SURFACES.map((surfaceKey) => {
                 const meta = SURFACE_CONFIG[surfaceKey];
@@ -194,10 +189,12 @@ function FilterSidebar({
                         className="surface-swatch"
                         style={{ backgroundColor: meta.color }}
                       />
-                      <span className="checkbox-text">{meta.label}</span>
+                      <span className="checkbox-text">
+                        {t.surfaces[surfaceKey]}
+                      </span>
                     </span>
                     <span className="surface-count">
-                      {count.toLocaleString('pl-PL')}
+                      {formatNumber(count, lang)}
                     </span>
                   </label>
                 );
@@ -206,7 +203,9 @@ function FilterSidebar({
           </section>
 
           <section className="filter-section">
-            <span className="filter-section-label">Udogodnienia i dostęp</span>
+            <span className="filter-section-label">
+              {t.sidebar.amenitiesHeading}
+            </span>
             <div className="quick-toggles">
               <label className="checkbox-row">
                 <span className="checkbox-row-left">
@@ -215,7 +214,7 @@ function FilterSidebar({
                     checked={filters.onlyLit}
                     onChange={handleCheckboxToggle('onlyLit')}
                   />
-                  <span className="checkbox-text">Tylko z oświetleniem</span>
+                  <span className="checkbox-text">{t.sidebar.onlyLit}</span>
                 </span>
               </label>
 
@@ -226,33 +225,9 @@ function FilterSidebar({
                     checked={filters.onlyPublic}
                     onChange={handleCheckboxToggle('onlyPublic')}
                   />
-                  <span className="checkbox-text">Tylko ogólnodostępne</span>
+                  <span className="checkbox-text">{t.sidebar.onlyPublic}</span>
                 </span>
               </label>
-            </div>
-          </section>
-
-          <section className="filter-section">
-            <span className="filter-section-label">Typ boiska</span>
-            <div
-              className="segmented-control"
-              role="group"
-              aria-label="Typ boiska"
-            >
-              {COURT_TYPE_OPTIONS.map((option) => {
-                const isActive = filters.courtType === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`segmented-btn${isActive ? ' segmented-btn--active' : ''}`}
-                    aria-pressed={isActive}
-                    onClick={() => handleCourtTypeChange(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
             </div>
           </section>
         </div>
@@ -264,7 +239,7 @@ function FilterSidebar({
             onClick={onResetFilters}
             disabled={!isFiltered}
           >
-            Resetuj filtry
+            {t.sidebar.resetFilters}
           </button>
         </div>
       </aside>

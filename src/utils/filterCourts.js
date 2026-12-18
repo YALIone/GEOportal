@@ -5,7 +5,6 @@ export const DEFAULT_FILTERS = Object.freeze({
   surfaces: Object.freeze([...PRIMARY_SURFACES]),
   onlyLit: false,
   onlyPublic: false,
-  courtType: 'all',
 });
 
 export function createDefaultFilters() {
@@ -14,7 +13,6 @@ export function createDefaultFilters() {
     surfaces: [...PRIMARY_SURFACES],
     onlyLit: false,
     onlyPublic: false,
-    courtType: 'all',
   };
 }
 
@@ -24,7 +22,6 @@ export function hasActiveFilters(filters) {
   if ((filters.query ?? '').trim() !== '') return true;
   if (filters.onlyLit) return true;
   if (filters.onlyPublic) return true;
-  if (filters.courtType && filters.courtType !== 'all') return true;
 
   const selected = new Set(filters.surfaces ?? []);
   if (selected.size !== PRIMARY_SURFACES.length) return true;
@@ -63,14 +60,6 @@ export function filterCourts(courts, filters) {
     }
 
     if (filters.onlyPublic && props.access !== 'public') {
-      return false;
-    }
-
-    if (filters.courtType === 'dedicated' && props.multiSport === true) {
-      return false;
-    }
-
-    if (filters.courtType === 'multisport' && props.multiSport !== true) {
       return false;
     }
 

@@ -11,6 +11,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   height: 52px;
   min-height: 52px;
   padding: 0 1.25rem;
@@ -23,8 +24,7 @@
 
 .app-header-brand {
   display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
+  align-items: center;
   min-width: 0;
   overflow: hidden;
 }
@@ -39,13 +39,44 @@
   text-overflow: ellipsis;
 }
 
-.app-subtitle {
-  margin: 0;
-  font-size: 0.82rem;
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background-color: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  flex-shrink: 0;
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
   color: #cbd5e1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.28rem 0.62rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  line-height: 1;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.lang-btn:hover:not(.lang-btn--active) {
+  color: #ffffff;
+}
+
+.lang-btn--active {
+  background-color: #ea580c;
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+}
+
+.lang-btn:focus-visible {
+  outline: 2px solid #fb923c;
+  outline-offset: 2px;
 }
 
 .app-main {
@@ -202,10 +233,6 @@
 
   .app-title {
     font-size: 0.98rem;
-  }
-
-  .app-subtitle {
-    display: none;
   }
 
   .map-status-overlay {
