@@ -1,0 +1,105 @@
+.app-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  min-height: 52px;
+  padding: 0 1.25rem;
+  background-color: #1e293b;
+  color: #f8fafc;
+  border-bottom: 2px solid #ea580c;
+  flex-shrink: 0;
+  z-index: 1000;
+}
+
+.app-header-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.app-subtitle {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-main {
+  flex: 1;
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 52px);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.map-container {
+  width: 100%;
+  height: 100%;
+  background-color: #e2e8f0;
+}
+
+.leaflet-container {
+  font-family: inherit;
+}
+
+.leaflet-control-layers {
+  border: 1px solid rgba(15, 23, 42, 0.2) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
+  padding: 6px 10px !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+.leaflet-control-layers-base label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 2px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding: 0 0.85rem;
+  }
+
+  .app-header-brand {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.05rem;
+  }
+
+  .app-title {
+    font-size: 0.98rem;
+  }
+
+  .app-subtitle {
+    font-size: 0.72rem;
+  }
+}
